@@ -1,0 +1,107 @@
+{
+ "demo": false,
+ "league": {
+  "name": "Joe's Joint",
+  "season": "2026"
+ },
+ "currentWeek": 15,
+ "isFinished": false,
+ "regSeasonEnd": 14,
+ "playoffTeams": 6,
+ "byes": 2,
+ "teams": [
+  {
+   "key": "t1",
+   "name": "Bitch'n Again (Keith)",
+   "manager": "",
+   "wins": 0,
+   "losses": 0,
+   "ties": 0,
+   "regPoints": 1712.98
+  },
+  {
+   "key": "t2",
+   "name": "Blitz Package Kirk (Kirk)",
+   "manager": "",
+   "wins": 0,
+   "losses": 0,
+   "ties": 0,
+   "regPoints": 1572.76
+  },
+  {
+   "key": "t3",
+   "name": "Mad Beers (Mac)",
+   "manager": "",
+   "wins": 0,
+   "losses": 0,
+   "ties": 0,
+   "regPoints": 1570.94
+  },
+  {
+   "key": "t4",
+   "name": "Hermano Spice Boy (Sid)",
+   "manager": "",
+   "wins": 0,
+   "losses": 0,
+   "ties": 0,
+   "regPoints": 1549.52
+  },
+  {
+   "key": "t5",
+   "name": "LaFleur's Barber's Playbook (Nate)",
+   "manager": "",
+   "wins": 0,
+   "losses": 0,
+   "ties": 0,
+   "regPoints": 1533.4
+  },
+  {
+   "key": "t6",
+   "name": "The Fishing Hole (Tony)",
+   "manager": "",
+   "wins": 0,
+   "losses": 0,
+   "ties": 0,
+   "regPoints": 1523.7
+  },
+  {
+   "key": "t7",
+   "name": "The Unlimited Buffet (Al)",
+   "manager": "",
+   "wins": 0,
+   "losses": 0,
+   "ties": 0,
+   "regPoints": 1473.2
+  },
+  {
+   "key": "t8",
+   "name": "Sports (Dustin)",
+   "manager": "",
+   "wins": 0,
+   "losses": 0,
+   "ties": 0,
+   "regPoints": 1388.72
+  }
+ ],
+ "weeks": {
+  "15": {
+   "t3": {
+    "pts": 124.38,
+    "proj": 124.38
+   },
+   "t4": {
+    "pts": 106.94,
+    "proj": 106.94
+   },
+   "t5": {
+    "pts": 63.6,
+    "proj": 82.52
+   },
+   "t6": {
+    "pts": 136.2,
+    "proj": 136.2
+   }
+  }
+ },
+ "updated": "2026-12-21T22:54:38.463Z"
+}
