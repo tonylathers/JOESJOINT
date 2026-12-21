@@ -1,0 +1,54 @@
+name: Update scores
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Times are UTC. During NFL game windows (Thu/Sat/Sun/Mon, US Central time) a run
+    # starts each hour and stays on for ~58 minutes, pulling scores every 60 seconds.
+    - cron: "1 17-23 * * 0,5,6"
+    - cron: "1 0-5 * * 0,1,2,5,6"
+    # Outside game windows: one quick pull an hour to pick up stat corrections.
+    - cron: "31 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-scores
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull scores from Yahoo
+        env:
+          YAHOO_CLIENT_ID: ${{ secrets.YAHOO_CLIENT_ID }}
+          YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
+          YAHOO_REFRESH_TOKEN: ${{ secrets.YAHOO_REFRESH_TOKEN }}
+          YAHOO_LEAGUE_ID: ${{ secrets.YAHOO_LEAGUE_ID }}
+          SCHEDULE: ${{ github.event.schedule }}
+          EVERY_SECONDS: "60"
+        run: |
+          # Until Yahoo approves your app, skip quietly so manual scores aren't touched.
+          if [ -z "$YAHOO_REFRESH_TOKEN" ]; then echo "No Yahoo secrets yet; skipping."; exit 0; fi
+          git config user.name "scoreboard-bot"
+          git config user.email "scoreboard-bot@users.noreply.github.com"
+          # Game-window and manual runs stay on for ~58 minutes; the hourly off-window run pulls once.
+          if [ "$SCHEDULE" = "31 * * * *" ]; then minutes=0; else minutes=58; fi
+          end=$(( $(date +%s) + minutes * 60 ))
+          while true; do
+            python yahoo_scores.py fetch || echo "Fetch failed, will retry"
+            git add scores.json
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Update scores"
+              git pull -q --rebase && git push -q || echo "Push failed, will retry"
+            fi
+            [ "$(date +%s)" -ge "$end" ] && break
+            sleep "$EVERY_SECONDS"
+          done

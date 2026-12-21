@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>League playoff scoreboard</title>
+<meta name="claude:search" content="A live fantasy football playoff scoreboard for an eight-team league with custom rules, laid out like a sportsbook LED odds board. Dense rows of dot-matrix amber, green and red numbers show the current round with its cut line, each team's lineup with player points, the bracket, seeds and rules.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--pnl:#060606;--ph:#121212;--line:#1e1e1e;--ink:#e9e6df;--mute:#7d786e;--amb:#ffb000;--red:#ff3a2e;--grn:#35e06a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 DotGothic16,"Courier New",monospace;overflow-x:clip}
+h1,h2{font-weight:400;margin:0;font-size:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 12px}
+.pnl{background:var(--pnl) radial-gradient(#141414 1px,transparent 1.4px) 0 0/3px 3px;border:1px solid #262626}
+.ph{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 10px;background:var(--ph);border-bottom:1px solid #262626;color:var(--amb);text-transform:uppercase;letter-spacing:.04em}
+.ph span{color:var(--mute)}
+.r{display:grid;align-items:center;gap:10px;padding:5px 10px;border-top:1px solid var(--line)}
+.ph+.r,.hd+.r{border-top:0}
+.hd{color:var(--mute);font-size:13px;text-transform:uppercase;padding-block:4px;border-bottom:1px solid var(--line)}
+.n{text-align:end;font-variant-numeric:tabular-nums;color:var(--amb)}
+.g{color:var(--grn)}.x{color:var(--red)}.m{color:var(--mute)}
+.note{font:13px/1.4 system-ui,sans-serif;color:var(--mute);margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid #262626;background:var(--ph)}
+.top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 16px;padding-block:10px}
+.top h1{font-size:clamp(20px,3vw,26px);color:var(--ink);text-transform:uppercase;letter-spacing:.04em}
+.st{color:var(--mute);font-size:14px;text-transform:uppercase}
+.st b{font-weight:400;color:var(--red)}
+.st b.off{color:var(--mute)}
+.eb{font:15px DotGothic16,monospace;color:var(--amb);background:#000;border:1px solid #444;padding:6px 14px;min-height:40px;margin-inline-start:10px;cursor:pointer;text-transform:uppercase}
+.eb:focus-visible{outline:2px solid var(--amb)}
+</style>
+<header>
+ <div class="wrap top">
+  <h1 id="lname">Playoff scoreboard</h1>
+  <div class="st"><b id="status">Loading…</b> · <span id="upd"></span><button type="button" class="eb" id="edit">Edit</button></div>
+ </div>
+</header>
+
+<style>
+main{padding:12px 0 24px}
+.grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid.two{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.bd .r{grid-template-columns:34px minmax(0,1fr) 62px 62px 70px}
+.bd .row{cursor:pointer}
+.bd .row:hover,.bd .row:focus-visible,.bd .row.sel{background:#ffffff0c;outline:none}
+.rot{color:var(--amb)}
+.tm{text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm small{color:var(--mute);font-size:13px;text-transform:none;margin-inline-start:8px}
+.bd .pts{font-size:19px}
+.bd .cut{border-top:2px dashed var(--red)}
+@media(max-width:480px){.bd .r{grid-template-columns:24px minmax(0,1fr) 54px 48px 58px;gap:7px}.tm small{display:none}}
+</style>
+<main class="wrap">
+ <div class="grid two">
+  <div>
+   <div class="pnl bd">
+    <div class="ph"><h2 id="rtitle">Wild card round</h2><span id="rrule"></span></div>
+    <div class="r hd"><span>Rot</span><span>Team</span><span class="n m">Pts</span><span class="n m">Proj</span><span class="n m">Stat</span></div>
+    <div id="board" aria-live="polite"></div>
+   </div>
+   <p class="note" id="sample" hidden>Sample teams and scores until the Yahoo feed is connected. Tap a team for its lineup.</p>
+  </div>
+
+<style>
+.lu .r{grid-template-columns:52px minmax(0,1fr) 58px}
+.lu .sl{color:var(--amb)}
+.lu .pl small{color:var(--mute);margin-inline-start:6px}
+.lu .bn{color:var(--mute)}.lu .bn .n,.lu .bn .sl{color:var(--mute)}
+.lu .sep{color:var(--mute);font-size:13px;text-transform:uppercase;background:var(--ph)}
+.lu select{font:16px DotGothic16,monospace;color:var(--amb);background:#000;border:1px solid #333;padding:4px 8px;min-height:36px;max-width:100%;text-transform:uppercase}
+.lu select:focus-visible{outline:2px solid var(--amb)}
+.lu .tot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.lu .tot b{font-weight:400;font-size:20px;color:var(--amb)}
+.inj{color:var(--red);margin-inline-start:6px}
+</style>
+  <div class="pnl lu" id="lusec">
+   <div class="ph"><h2 id="luttl">Lineup</h2><span>Starters count</span></div>
+   <div class="tot"><select id="pick" aria-label="Team"></select><b id="lutot"></b></div>
+   <div id="lineup"></div>
+  </div>
+ </div>
+
+<style>
+.brk{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-top:12px}
+.brk .r{grid-template-columns:24px minmax(0,1fr) 62px}
+.brk .now{border-color:var(--amb)}
+.brk .out{color:var(--mute)}.brk .out .n,.brk .out .rot{color:var(--mute)}
+.brk .champ{color:var(--grn);text-transform:uppercase}
+</style>
+
+<style>
+.low{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:12px}
+@media(min-width:900px){.low{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.sd .r{grid-template-columns:28px minmax(0,1fr) 52px 76px 56px}
+.sd .miss{color:var(--mute)}.sd .miss .n,.sd .miss .rot{color:var(--mute)}
+.ru .r{grid-template-columns:76px minmax(0,1fr);align-items:start}
+.ru .k{color:var(--amb);text-transform:uppercase}
+.ru p{margin:0;font:14px/1.45 system-ui,sans-serif;color:var(--ink)}
+@media(max-width:480px){.sd .r{grid-template-columns:20px minmax(0,1fr) 44px 64px 46px;gap:7px}}
+</style>
+  <div class="brk" id="bracket"></div>
+ <div class="low">
+  <div class="pnl sd">
+   <div class="ph"><h2>Seeds</h2><span>By season points</span></div>
+   <div class="r hd"><span>Sd</span><span>Team</span><span class="n m">W-L</span><span class="n m">Season</span><span class="n m">Path</span></div>
+   <div id="seeds"></div>
+  </div>
+  <div class="pnl ru">
+   <div class="ph"><h2>Rules</h2><span>Ties: higher seed</span></div>
+   <div id="rules"></div>
+  </div>
+ </div>
+</main>
+
+<style>
+#ed{position:fixed;inset:0;z-index:10;background:#000d;overflow-y:auto;padding:12px}
+#ed .pnl{max-width:640px;margin:0 auto}
+#ed .bx{padding:10px;display:grid;gap:12px}
+#ed label{display:grid;gap:4px;color:var(--mute);font-size:13px;text-transform:uppercase}
+#ed input,#ed select{font:16px DotGothic16,monospace;color:var(--ink);background:#000;border:1px solid #3a3a3a;padding:8px;min-height:44px;width:100%}
+#ed input:focus-visible,#ed select:focus-visible,#ed button:focus-visible{outline:2px solid var(--amb)}
+#ed .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#ed .trow{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 96px;gap:6px;align-items:end}
+#ed .prow{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:6px;align-items:center}
+#ed .prow span{text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ed .h{color:var(--amb);text-transform:uppercase;border-top:1px solid var(--line);padding-top:10px}
+#ed details summary{cursor:pointer;color:var(--amb);text-transform:uppercase;min-height:32px}
+#ed .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#ed .acts button{font:16px DotGothic16,monospace;min-height:44px;padding:8px 18px;cursor:pointer;text-transform:uppercase;border:1px solid #444;background:#000;color:var(--ink)}
+#ed .acts .go{background:var(--amb);color:#000;border-color:var(--amb)}
+#ed .msg{font:14px/1.4 system-ui,sans-serif;color:var(--mute)}
+#ed .msg.ok{color:var(--grn)}#ed .msg.bad{color:var(--red)}
+#ed p{margin:0;font:13px/1.45 system-ui,sans-serif;color:var(--mute)}
+@media(max-width:480px){#ed .trow{grid-template-columns:minmax(0,1fr) 44px 44px 78px}#ed .prow{grid-template-columns:minmax(0,1fr) 76px 76px}}
+</style>
+<div id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="edt">
+ <div class="pnl">
+  <div class="ph"><h2 id="edt">Commissioner edit</h2><span>Saves for everyone</span></div>
+  <div class="bx">
+   <div class="two">
+    <label>League name<input id="e-name" autocomplete="off"></label>
+    <label>Week being played<select id="e-week"><option value="15">Week 15</option><option value="16">Week 16</option><option value="17">Week 17</option><option value="done">Season over</option></select></label>
+   </div>
+   <div class="h" id="e-pth">Points</div>
+   <p>Points scored so far this week. Projected is optional.</p>
+   <div id="e-pts" style="display:grid;gap:6px"></div>
+   <details id="e-tdet">
+    <summary>Teams and season totals</summary>
+    <p style="margin:6px 0 8px">Seeds come from season points (weeks 1–14). Enter these once.</p>
+    <div id="e-teams" style="display:grid;gap:8px"></div>
+   </details>
+   <details id="e-gdet">
+    <summary>GitHub connection</summary>
+    <p style="margin:6px 0 8px">Saved only on this device. See the README for how to make the key.</p>
+    <div style="display:grid;gap:8px">
+     <label>GitHub key (fine-grained token)<input id="e-tok" type="password" autocomplete="off"></label>
+     <div class="two"><label>GitHub username<input id="e-own" autocomplete="off"></label><label>Repository<input id="e-repo" autocomplete="off"></label></div>
+    </div>
+   </details>
+   <div class="acts"><button type="button" class="go" id="e-save">Save</button><button type="button" id="e-close">Close</button><span class="msg" id="e-msg" role="status"></span></div>
+  </div>
+ </div>
+</div>
+
+<script>
+{
+const DEMO={demo:true,league:{name:"Sunday Funday League",season:"2026"},updated:new Date().toISOString(),currentWeek:15,regSeasonEnd:14,playoffTeams:6,byes:2,
+teams:[
+{key:"a",name:"Gridiron Grinders",manager:"Mike",wins:10,losses:4,regPoints:1712.4},
+{key:"b",name:"Hail Mary Hopefuls",manager:"Dana",wins:9,losses:5,regPoints:1688.9},
+{key:"c",name:"End Zone Bandits",manager:"Chris",wins:9,losses:5,regPoints:1640.2},
+{key:"d",name:"Fourth and Long",manager:"Jess",wins:8,losses:6,regPoints:1611.7},
+{key:"e",name:"Blitz Brigade",manager:"Sam",wins:7,losses:7,regPoints:1598.3},
+{key:"f",name:"Pigskin Prophets",manager:"Alex",wins:7,losses:7,regPoints:1574.0},
+{key:"g",name:"Fumble Factory",manager:"Pat",wins:4,losses:10,regPoints:1450.6},
+{key:"h",name:"Taco Corp",manager:"Lee",wins:2,losses:12,regPoints:1388.1}],
+weeks:{"15":{a:{pts:96.2,proj:118.5},b:{pts:88.4,proj:121},c:{pts:104.6,proj:126.3},d:{pts:81.1,proj:109.8},e:{pts:97.3,proj:115.2},f:{pts:72.5,proj:112.4},g:{pts:60.2,proj:90},h:{pts:77.7,proj:95}}}};
+
+// sample lineups for the preview (made-up players)
+{
+ let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ const F=["Marcus","Tyler","Jalen","Devon","Chris","Andre","Brandon","Isaiah","Cole","Darius","Trey","Malik","Logan","Jordan","Kyle","Derrick"];
+ const L=["Hayes","Brooks","Carter","Ellis","Morgan","Price","Reed","Foster","Bennett","Grant","Wallace","Hughes","Porter","Simmons","Crawford","Banks"];
+ const N=["KC","BUF","PHI","DET","SF","BAL","MIA","DAL","GB","CIN","LAR","HOU","MIN","SEA","PIT","NYJ"];
+ const SL=[["QB","QB"],["WR","WR"],["WR","WR"],["RB","RB"],["RB","RB"],["TE","TE"],["W/R/T","WR"],["K","K"],["DEF","DEF"],["BN","RB"],["BN","WR"],["BN","QB"],["BN","TE"],["BN","WR"]];
+ DEMO.rosters={"15":{}};
+ for(const t of DEMO.teams){
+  const tot=DEMO.weeks["15"][t.key].pts,w=SL.slice(0,9).map(()=>.3+rnd());const sum=w.reduce((a,b)=>a+b);
+  DEMO.rosters["15"][t.key]=SL.map(([slot,pos],i)=>{const nfl=N[Math.floor(rnd()*N.length)];return{
+   name:pos==="DEF"?nfl+" Defense":F[Math.floor(rnd()*F.length)]+" "+L[Math.floor(rnd()*L.length)],
+   slot,pos,nfl,status:rnd()<.06?"Q":"",pts:i<9?Math.round(tot*w[i]/sum*10)/10:Math.round(rnd()*180)/10}});
+ }
+}
+const $=id=>document.getElementById(id);
+const ORDER={QB:0,WR:1,RB:2,TE:3,"W/R/T":4,"W/R":4,"W/T":4,"R/T":4,"Q/W/R/T":4,K:5,DEF:6,BN:8,IR:9};
+let sel=null,lastD=null,lastNow=null;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f1=n=>n==null?"–":Number(n).toFixed(1);
+
+function compute(d){
+ const P=d.regSeasonEnd+1, cur=d.currentWeek, nPO=d.playoffTeams||6, nBye=d.byes||2;
+ const byReg=(a,b)=>b.regPoints-a.regPoints;
+ let q=d.teams.filter(t=>t.yahooSeed>0&&t.yahooSeed<=nPO);
+ if(q.length!==nPO)q=[...d.teams].sort(byReg).slice(0,nPO);
+ q.sort(byReg).forEach((t,i)=>t.seed=i+1);
+ d.teams.forEach(t=>{if(!q.includes(t))t.seed=null});
+ const state=w=>d.isFinished||w<cur?"final":w===cur?"live":"upcoming";
+ const score=(w,t)=>d.weeks?.[w]?.[t.key]||{pts:null,proj:null};
+ const rank=(w,ts)=>{
+  const st=state(w);
+  const rows=ts.map(t=>({t,...score(w,t)}));
+  if(st!=="upcoming")rows.sort((a,b)=>(b.pts??0)-(a.pts??0)||a.t.seed-b.t.seed);
+  else rows.sort((a,b)=>a.t.seed-b.t.seed);
+  return rows;
+ };
+ const rounds=[];
+ const add=(name,w,ts,adv,from)=>{
+  const st=state(w),rows=rank(w,ts);
+  const r={name,week:w,state:st,rows,adv,known:from==null||from.state==="final",from};
+  r.through=st==="upcoming"?[]:rows.slice(0,adv).map(x=>x.t);
+  rounds.push(r);return r;
+ };
+ const r1=add("Wild card round",P,q.slice(nBye),2);
+ const r2=add("Semifinal round",P+1,[...q.slice(0,nBye),...(r1.state==="upcoming"?[]:r1.through)],2,r1);
+ const r3=add("Championship",P+2,r2.state==="upcoming"?[]:r2.through,1,r2);
+ // while an earlier round is live, fill the next round with who would advance right now
+ if(r2.state==="upcoming"&&r1.state!=="upcoming")r2.rows=rank(r2.week,[...q.slice(0,nBye),...r1.through]);
+ if(r3.state==="upcoming"&&r2.state!=="upcoming")r3.rows=r2.through.map(t=>({t,pts:null,proj:null}));
+ const now=rounds.find(r=>r.state==="live")||[...rounds].reverse().find(r=>r.state==="final")||r1;
+ return {q,rounds,now,P};
+}
+
+function render(d){
+ const {q,rounds,now,P}=compute(d);
+ $("lname").textContent=d.league?.name||"Playoff scoreboard";
+ document.title=(d.league?.name||"League")+" playoff scoreboard";
+ const live=now.state==="live";
+ $("status").className=live?"":"off";
+ $("status").textContent=live?`● Live · week ${now.week}`:now.state==="final"?`Final · week ${now.week}`:`Playoffs start week ${P}`;
+ $("upd").textContent="Updated "+new Date(d.updated).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+ $("sample").hidden=!d.demo;
+ $("rtitle").textContent=`Wk ${now.week} · ${now.name}`;
+ $("rrule").textContent=now.adv===1?"Top score wins":`Top ${now.adv} advance`;
+ const cutPts=now.rows[now.adv-1]?.pts??0;
+ $("board").innerHTML=now.rows.map((r,i)=>{
+  const inn=i<now.adv,up=now.state==="upcoming",fin=now.state==="final";
+  const stat=up?"":inn?(fin?(now.adv===1?"WIN":"ADV"):now.adv===1?"LEAD":"ADV"):(fin?"OUT":"-"+f1(cutPts-(r.pts??0)));
+  const cls=up?"":inn?"g":"x";
+  return `<div class="r row${i===now.adv?" cut":""}${r.t.key===sel?" sel":""}" data-k="${esc(r.t.key)}" tabindex="0" role="button" aria-label="Show ${esc(r.t.name)} lineup">
+   <span class="rot">${r.t.seed}</span><span class="tm">${esc(r.t.name)}<small>${esc(r.t.manager)}</small></span>
+   <span class="n pts ${cls}">${f1(r.pts)}</span><span class="n m">${live?f1(r.proj):""}</span><span class="n ${cls}">${stat}</span></div>`;
+ }).join("");
+
+ $("bracket").innerHTML=rounds.map(r=>{
+  const lab=r.state==="live"?"Live":r.state==="final"?"Final":(r.rows.length&&!r.known?"Projected":"Upcoming");
+  const rows=r.rows.length?r.rows.map((x,i)=>{
+   const cls=r.state==="final"?(i<r.adv?"g":"out"):r.state==="live"&&i<r.adv?"g":"";
+   return `<div class="r ${cls==="out"?"out":""}"><span class="rot">${x.t.seed}</span><span class="tm">${esc(x.t.name)}</span><span class="n ${cls==="g"?"g":""}">${r.state==="upcoming"?"":f1(x.pts)}</span></div>`;
+  }).join(""):`<div class="r m"><span></span><span>TBD</span><span></span></div>`.repeat(r.adv===1?2:4);
+  const c=r.adv===1&&r.state==="final"&&r.rows[0]?`<div class="r champ"><span>★</span><span>Champion: ${esc(r.rows[0].t.name)}</span><span></span></div>`:"";
+  return `<div class="pnl ${r===now?"now":""}"><div class="ph"><h2>Wk ${r.week} · ${r.name}</h2><span>${lab}</span></div>${rows}${c}</div>`;
+ }).join("");
+
+ const all=[...q,...d.teams.filter(t=>t.seed==null).sort((a,b)=>b.regPoints-a.regPoints)];
+ $("seeds").innerHTML=all.map(t=>`<div class="r ${t.seed?"":"miss"}"><span class="rot">${t.seed??"–"}</span><span class="tm">${esc(t.name)}</span><span class="n m">${t.wins}-${t.losses}${t.ties?"-"+t.ties:""}</span><span class="n">${f1(t.regPoints)}</span><span class="n ${t.seed==null?"x":t.seed<=(d.byes||2)?"g":"m"}">${t.seed==null?"OUT":t.seed<=(d.byes||2)?"BYE":"WC"}</span></div>`).join("");
+
+ const R=[["In",`${d.playoffTeams||6} teams make it. The rest are out.`],["Byes",`Top ${d.byes||2} seeds by season points skip week ${P}.`],[`Wk ${P}`,"Seeds 3–6 play. Two highest scores advance."],[`Wk ${P+1}`,"Byes plus two survivors. Two highest scores advance."],[`Wk ${P+2}`,"Championship. Higher score wins."]];
+ $("rules").innerHTML=R.map(([a,b])=>`<div class="r"><span class="k">${a}</span><p>${b}</p></div>`).join("");
+
+ lastD=d;lastNow=now;renderLineups();
+}
+
+function renderLineups(){
+ const d=lastD,now=lastNow,R=d.rosters||{};
+ const wk=R[now.week]?now.week:Object.keys(R).map(Number).filter(w=>w<=now.week).sort((a,b)=>b-a)[0];
+ const ros=wk&&R[wk];
+ $("lusec").hidden=!ros;
+ if(!ros)return;
+ $("luttl").textContent=`Lineup · wk ${wk}`;
+ const inRound=now.rows.map(r=>r.t);
+ const order=[...inRound,...d.teams.filter(t=>!inRound.includes(t)).sort((a,b)=>(a.seed??99)-(b.seed??99))].filter(t=>ros[t.key]);
+ if(!order.some(t=>t.key===sel))sel=order[0]?.key;
+ $("pick").innerHTML=order.map(t=>`<option value="${esc(t.key)}"${t.key===sel?" selected":""}>${esc(t.name)}</option>`).join("");
+ const ps=[...(ros[sel]||[])].map((p,i)=>({...p,i})).sort((a,b)=>(ORDER[a.slot]??7)-(ORDER[b.slot]??7)||a.i-b.i);
+ const bench=p=>p.slot==="BN"||p.slot==="IR";
+ const st=ps.filter(p=>!bench(p)),bn=ps.filter(bench);
+ $("lutot").textContent=f1(d.weeks?.[wk]?.[sel]?.pts??st.reduce((a,p)=>a+(p.pts||0),0));
+ const line=p=>`<div class="r ${bench(p)?"bn":""}"><span class="sl">${esc(p.slot)}</span><span class="tm pl">${esc(p.name)}<small>${esc(p.pos)} ${esc(p.nfl)}</small>${p.status?`<span class="inj">${esc(p.status)}</span>`:""}</span><span class="n">${f1(p.pts)}</span></div>`;
+ $("lineup").innerHTML=st.map(line).join("")+(bn.length?`<div class="r sep"><span></span><span>Bench</span><span></span></div>`+bn.map(line).join(""):"");
+ document.querySelectorAll("#board .row").forEach(r=>r.classList.toggle("sel",r.dataset.k===sel));
+}
+function pick(k,jump){sel=k;renderLineups();if(jump&&innerWidth<900)$("lusec").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+$("pick").addEventListener("change",e=>pick(e.target.value));
+$("board").addEventListener("click",e=>{const r=e.target.closest(".row[data-k]");if(r)pick(r.dataset.k,true)});
+$("board").addEventListener("keydown",e=>{const r=e.target.closest(".row[data-k]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(r.dataset.k,true)}});
+
+// ---- commissioner edit: saves scores.json to the GitHub repo through GitHub's API ----
+let draft=null;
+const LS={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const blank=()=>({demo:false,league:{name:"My league",season:String(new Date().getFullYear())},currentWeek:15,isFinished:false,regSeasonEnd:14,playoffTeams:6,byes:2,
+ teams:Array.from({length:8},(_,i)=>({key:"t"+(i+1),name:"Team "+(i+1),manager:"",wins:0,losses:0,ties:0,regPoints:0})),weeks:{}});
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+function edTeams(){
+ $("e-teams").innerHTML=`<div class="trow" style="color:var(--mute);font-size:13px;text-transform:uppercase"><span>Team</span><span>W</span><span>L</span><span>Season pts</span></div>`+
+  draft.teams.map((t,i)=>`<div class="trow"><input id="tn${i}" aria-label="Team ${i+1} name" value="${esc(t.name)}"><input id="tw${i}" inputmode="numeric" aria-label="Wins" value="${t.wins}"><input id="tl${i}" inputmode="numeric" aria-label="Losses" value="${t.losses}"><input id="tp${i}" inputmode="decimal" aria-label="Season points" value="${t.regPoints||""}"></div>`).join("");
+}
+function edPts(){
+ const w=draft.isFinished?17:draft.currentWeek;
+ const c=compute(structuredClone({...draft,isFinished:false,currentWeek:w}));
+ const r=c.rounds.find(x=>x.week===w);
+ $("e-pth").textContent=`Week ${w} points · ${r.name}`;
+ const wk=draft.weeks[w]||{},box=$("e-pts"),sig=w+":"+r.rows.map(x=>x.t.key).join();
+ // same teams as already shown: just refresh the labels so a field being typed in isn't replaced
+ if(box.dataset.sig===sig){r.rows.forEach((x,i)=>{const sp=box.querySelectorAll(".prow.tr span")[i];if(sp)sp.textContent=x.t.seed+". "+x.t.name});return}
+ box.dataset.sig=sig;
+ box.innerHTML=`<div class="prow" style="color:var(--mute);font-size:13px;text-transform:uppercase"><span>Team</span><span>Points</span><span>Projected</span></div>`+
+  (r.rows.length?r.rows.map(x=>{const k=x.t.key,v=wk[k]||{};return `<div class="prow tr"><span>${x.t.seed}. ${esc(x.t.name)}</span><input data-k="${esc(k)}" data-f="pts" inputmode="decimal" aria-label="${esc(x.t.name)} points" value="${v.pts??""}"><input data-k="${esc(k)}" data-f="proj" inputmode="decimal" aria-label="${esc(x.t.name)} projected" value="${v.proj??""}"></div>`}).join(""):`<p>Save the earlier week's final scores first.</p>`);
+}
+function readEd(){
+ draft.league={...draft.league,name:$("e-name").value.trim()||"My league"};
+ draft.teams.forEach((t,i)=>{t.name=$("tn"+i).value.trim()||t.name;t.wins=parseInt($("tw"+i).value)||0;t.losses=parseInt($("tl"+i).value)||0;t.regPoints=num($("tp"+i).value)??0});
+ const w=draft.isFinished?17:draft.currentWeek;
+ document.querySelectorAll("#e-pts input[data-k]").forEach(el=>{const wk=draft.weeks[w]=draft.weeks[w]||{};const e=wk[el.dataset.k]=wk[el.dataset.k]||{pts:null,proj:null};e[el.dataset.f]=num(el.value)});
+}
+function openEd(d){
+ draft=d||(last&&!last.demo?structuredClone(last):blank());
+ draft.teams.forEach(t=>{delete t.seed});
+ $("e-name").value=draft.league?.name||"";
+ $("e-week").value=draft.isFinished?"done":String(draft.currentWeek);
+ $("e-pts").dataset.sig="";edTeams();edPts();
+ $("e-tdet").open=draft.teams.every(t=>!t.regPoints);
+ const m=location.hostname.match(/^([^.]+)\.github\.io$/i);
+ $("e-tok").value=LS.get("gh-token");$("e-own").value=LS.get("gh-owner")||(m?m[1]:"");$("e-repo").value=LS.get("gh-repo")||(m?location.pathname.split("/")[1]:"");
+ $("e-gdet").open=!$("e-tok").value;
+ $("e-msg").textContent="";$("e-msg").className="msg";
+ $("ed").hidden=false;$("e-name").focus();
+}
+function closeEd(){$("ed").hidden=true;draft=null;$("edit").focus()}
+async function saveEd(){
+ readEd();
+ const data={...structuredClone(draft),demo:false,updated:new Date().toISOString()};
+ const msg=$("e-msg"),tok=$("e-tok").value.trim(),own=$("e-own").value.trim(),repo=$("e-repo").value.trim();
+ LS.set("gh-token",tok);LS.set("gh-owner",own);LS.set("gh-repo",repo);
+ last=data;render(structuredClone(data));
+ if(!tok||!own||!repo){msg.className="msg bad";msg.textContent="Shown on this screen only. Add your GitHub key, username and repository to save it for everyone.";$("e-gdet").open=true;return}
+ msg.className="msg";msg.textContent="Saving…";
+ const url=`https://api.github.com/repos/${encodeURIComponent(own)}/${encodeURIComponent(repo)}/contents/scores.json`;
+ const H={Authorization:"Bearer "+tok,Accept:"application/vnd.github+json"};
+ try{
+  let sha;const g=await fetch(url+"?t="+Date.now(),{headers:H,cache:"no-store"});
+  if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status===401?"GitHub didn't accept the key.":"GitHub said "+g.status+". Check the username and repository.");
+  const bytes=new TextEncoder().encode(JSON.stringify(data,null,1));let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
+  const r=await fetch(url,{method:"PUT",headers:H,body:JSON.stringify({message:"Update scores (manual)",content:btoa(bin),sha})});
+  if(!r.ok)throw new Error(r.status===401||r.status===403?"GitHub didn't accept the key. It needs Contents: Read and write on this repository.":"Save failed ("+r.status+"). Try again.");
+  msg.className="msg ok";msg.textContent="Saved. Everyone sees it within about a minute.";
+ }catch(e){msg.className="msg bad";msg.textContent=e.message&&e.message!=="Failed to fetch"?e.message:"Couldn't reach GitHub. Saving works once the page is on GitHub Pages."}
+}
+$("edit").addEventListener("click",()=>openEd());
+$("e-close").addEventListener("click",closeEd);
+$("e-save").addEventListener("click",saveEd);
+$("ed").addEventListener("keydown",e=>{if(e.key==="Escape")closeEd()});
+$("e-week").addEventListener("change",e=>{readEd();const v=e.target.value;draft.isFinished=v==="done";draft.currentWeek=v==="done"?17:+v;edPts()});
+$("e-teams").addEventListener("change",()=>{readEd();edPts()});
+window.claude?.hot?.snapshot?.(()=>draft?(readEd(),{draft}):{});
+window.claude?.hot?.ready?.(d=>{if(d?.draft)setTimeout(()=>openEd(d.draft),0)});
+
+let last=null;
+async function load(){
+ try{
+  const r=await fetch("scores.json?t="+Date.now(),{cache:"no-store"});
+  if(!r.ok)throw 0;
+  const j=await r.json();
+  // right after a manual save, GitHub Pages may still serve the older file for a minute
+  if(!last||last.demo||!(Date.parse(j.updated)<Date.parse(last.updated)))last=j;
+ }catch(e){ if(!last)last=DEMO; }
+ if(draft)return;
+ try{render(structuredClone(last))}catch(e){$("status").textContent="Couldn't read scores";console.error(e)}
+}
+load();
+setInterval(load,30000);
+}
+</script>
+</body>
+</html>
